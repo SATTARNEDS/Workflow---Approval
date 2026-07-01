@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  REQUESTER
+  APPROVER
+  ADMIN
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELED
+}
+
+enum DocumentType {
+  PURCHASE_REQUEST
+  HR_REQUEST
+  GENERAL_REQUEST
+}
+
+enum ApprovalStepStatus {
+  WAITING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
+enum AuditAction {
+  DOCUMENT_CREATED
+  DOCUMENT_UPDATED
+  DOCUMENT_SUBMITTED
+  DOCUMENT_APPROVED
+  DOCUMENT_REJECTED
+  DOCUMENT_CANCELED
+  ATTACHMENT_UPLOADED
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(320)
+  passwordHash String   @db.VarChar(255)
+  fullName     String   @db.VarChar(160)
+  role         UserRole
+  departmentId String?  @db.Uuid
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  updatedBy    String?  @db.Uuid
+
+  documentsCreated Document[]     @relation("DocumentCreatedBy")
+  documentsUpdated Document[]     @relation("DocumentUpdatedBy")
+  approvalSteps    ApprovalStep[] @relation("ApprovalStepApprover")
+  auditLogs        AuditLog[]     @relation("AuditActor")
+  department       Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  notifications    Notification[] @relation("NotificationRecipient")
+  workflowStepTemplates WorkflowStepTemplate[]
+
+  @@index([role])
+  @@index([departmentId])
+}
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(120)
+  code      String   @unique @db.VarChar(40)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  updatedBy String?  @db.Uuid
+
+  users             User[]
+  documents         Document[]
+  workflowTemplates WorkflowTemplate[]
+}
+
+model Document {
+  id                 String         @id @default(uuid()) @db.Uuid
+  title              String         @db.VarChar(240)
+  content            String
+  type               DocumentType   @default(GENERAL_REQUEST)
+  status             DocumentStatus @default(DRAFT)
+  amount             Decimal?       @db.Decimal(14, 2)
+  vendor             String?        @db.VarChar(180)
+  reason             String?
+  formData           Json?
+  requesterId        String         @db.Uuid
+  departmentId       String?        @db.Uuid
+  workflowTemplateId String?        @db.Uuid
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  updatedBy          String?        @db.Uuid
+
+  requester     User           @relation("DocumentCreatedBy", fields: [requesterId], references: [id], onDelete: Restrict)
+  updatedByUser User?          @relation("DocumentUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  workflowTemplate WorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id], onDelete: SetNull)
+  approvalSteps ApprovalStep[]
+  attachments   DocumentAttachment[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([requesterId])
+  @@index([departmentId])
+  @@index([workflowTemplateId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model ApprovalStep {
+  id           String             @id @default(uuid()) @db.Uuid
+  documentId   String             @db.Uuid
+  approverId   String             @db.Uuid
+  stepOrder    Int
+  status       ApprovalStepStatus @default(WAITING)
+  decidedAt    DateTime?
+  comment      String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  updatedBy    String?            @db.Uuid
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  approver User     @relation("ApprovalStepApprover", fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@unique([documentId, stepOrder])
+  @@unique([documentId, approverId, stepOrder])
+  @@index([approverId, status])
+  @@index([documentId, status])
+}
+
+model AuditLog {
+  id           String      @id @default(uuid()) @db.Uuid
+  documentId   String      @db.Uuid
+  actorId      String      @db.Uuid
+  action       AuditAction
+  fromStatus   String?     @db.VarChar(40)
+  toStatus     String?     @db.VarChar(40)
+  metadata     Json?
+  ipAddress    String?     @db.VarChar(64)
+  userAgent    String?     @db.VarChar(512)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  updatedBy    String?     @db.Uuid
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  actor    User     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([documentId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model WorkflowTemplate {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String       @db.VarChar(160)
+  documentType DocumentType
+  departmentId String?      @db.Uuid
+  minAmount    Decimal?     @db.Decimal(14, 2)
+  maxAmount    Decimal?     @db.Decimal(14, 2)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  updatedBy    String?      @db.Uuid
+
+  department Department?            @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  steps      WorkflowStepTemplate[]
+  documents  Document[]
+
+  @@index([documentType, isActive])
+  @@index([departmentId, isActive])
+}
+
+model WorkflowStepTemplate {
+  id                 String   @id @default(uuid()) @db.Uuid
+  workflowTemplateId String   @db.Uuid
+  approverId         String   @db.Uuid
+  stepOrder          Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  updatedBy          String?  @db.Uuid
+
+  workflowTemplate WorkflowTemplate @relation(fields: [workflowTemplateId], references: [id], onDelete: Cascade)
+  approver         User             @relation(fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@unique([workflowTemplateId, stepOrder])
+  @@index([approverId])
+}
+
+model DocumentAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  documentId   String   @db.Uuid
+  fileName     String   @db.VarChar(255)
+  storagePath  String   @db.VarChar(500)
+  mimeType     String   @db.VarChar(120)
+  sizeBytes    Int
+  uploadedBy   String   @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  updatedBy    String?  @db.Uuid
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([uploadedBy])
+}
+
+model Notification {
+  id          String             @id @default(uuid()) @db.Uuid
+  documentId  String             @db.Uuid
+  recipientId String             @db.Uuid
+  channel     String             @db.VarChar(40)
+  subject     String             @db.VarChar(240)
+  body        String
+  status      NotificationStatus @default(QUEUED)
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  updatedBy   String?            @db.Uuid
+
+  document  Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  recipient User     @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId, status])
+  @@index([documentId, createdAt])
+}

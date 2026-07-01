@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Workflow Approval</title>
+  <rect width="512" height="512" rx="96" fill="#121826"/>
+  <path fill="#2563eb" d="M112 148a36 36 0 0 1 36-36h216a36 36 0 0 1 36 36v216a36 36 0 0 1-36 36H148a36 36 0 0 1-36-36z"/>
+  <path fill="#fff" d="M180 194h152v32H180zm0 64h112v32H180zm0 64h72v32h-72z"/>
+  <path fill="#14b8a6" d="m319 338 67-76 26 23-91 104-56-58 24-24z"/>
+</svg>

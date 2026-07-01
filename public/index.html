@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#121826">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Workflow">
+    <title>Internal Workflow & Approval</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="loading-overlay" id="loading-overlay" aria-live="polite" aria-busy="true">
+      <div class="loader-card">
+        <div class="loader-orbit" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div>
+          <strong id="loading-title">Preparing workspace</strong>
+          <p id="loading-message">กำลังจัดเตรียมข้อมูลและสิทธิ์การใช้งาน</p>
+          <div class="loader-progress" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="login-view" id="login-view" aria-labelledby="login-heading">
+      <div class="login-shell">
+        <aside class="login-product" aria-label="ภาพรวมระบบ">
+          <span class="brand-mark">WA</span>
+          <div>
+            <p class="eyebrow">Enterprise Workflow</p>
+            <h1>Approval Operating System</h1>
+            <p>จัดการคำขอ อนุมัติหลายลำดับ แจ้งเตือน และ audit trail ด้วยมาตรฐานความปลอดภัยสำหรับองค์กร</p>
+          </div>
+          <div class="login-proof-grid">
+            <span>RBAC</span>
+            <span>Audit Log</span>
+            <span>JWT Session</span>
+            <span>PWA Ready</span>
+          </div>
+        </aside>
+
+        <form class="login-card" id="login-form">
+          <span class="brand-mark">WA</span>
+          <div>
+            <p class="eyebrow">Secure Sign In</p>
+            <h1 id="login-heading">Workflow Approval</h1>
+            <p class="login-copy">เข้าสู่ระบบด้วย email/password สำหรับใช้งานภายในองค์กร</p>
+          </div>
+          <label>
+            Email
+            <input id="login-email" type="email" autocomplete="email" required value="requester@example.com">
+          </label>
+          <label>
+            Password
+            <input id="login-password" type="password" autocomplete="current-password" required value="Demo@12345">
+          </label>
+          <button type="submit" class="primary-button">เข้าสู่ระบบ</button>
+          <p class="login-hint">Demo: requester@example.com, approver.level1@example.com, approver.level2@example.com, admin@example.com / Demo@12345</p>
+        </form>
+      </div>
+    </section>
+
+    <div class="app-frame" id="app-frame" hidden>
+      <header class="suite-bar" aria-label="แถบแอประบบ">
+        <button class="suite-launcher" id="suite-launcher-button" type="button" aria-label="เปิดรายการแอป">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </button>
+        <div class="suite-title">
+          <strong>Dynamics 365</strong>
+          <span>Workflow Approval</span>
+        </div>
+        <div class="suite-search" role="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="suite-search-input" type="search" aria-label="ค้นหาทั่วทั้งระบบ" placeholder="Search">
+        </div>
+        <div class="suite-actions" aria-label="คำสั่งบัญชี">
+          <button type="button" id="suite-settings-button" aria-label="Settings">⚙</button>
+          <button type="button" id="suite-help-button" aria-label="Help">?</button>
+          <span id="suite-user-avatar" class="suite-avatar" aria-hidden="true">WA</span>
+        </div>
+      </header>
+
+      <div class="app-launcher-panel" id="app-launcher-panel" hidden>
+        <strong>Apps</strong>
+        <a href="#dashboard">Workflow Approval</a>
+        <a href="#request">New Request</a>
+        <a href="#work-queue">Approval Queue</a>
+        <a href="#audit">Compliance Center</a>
+      </div>
+
+      <div class="suite-toast" id="suite-toast" role="status" aria-live="polite" hidden></div>
+
+      <aside class="sidebar" aria-label="เมนูหลัก">
+        <a class="brand" href="/" aria-label="Workflow home">
+          <span>
+            <strong>Workflow Approval</strong>
+            <small>Site map</small>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="พื้นที่ทำงาน">
+          <a class="nav-item nav-item--active" href="#dashboard"><span>Overview</span><small>ภาพรวมงาน</small></a>
+          <a class="nav-item" href="#request"><span>Requests</span><small>สร้างเอกสาร</small></a>
+          <a class="nav-item" href="#work-queue"><span>Approvals</span><small>คิวอนุมัติ</small></a>
+          <a class="nav-item" href="#audit"><span>Compliance</span><small>Audit trail</small></a>
+        </nav>
+
+        <section class="sidebar-card" aria-label="สภาพแวดล้อมระบบ">
+          <span class="pill pill--live">DEV</span>
+          <p>Local enterprise MVP</p>
+          <small>Use demo users for workflow testing.</small>
+        </section>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Workflow Approval</p>
+            <h1>Requests</h1>
+          </div>
+
+          <div class="topbar-actions">
+            <span class="security-chip">Secure session</span>
+            <span class="security-chip security-chip--muted">RBAC</span>
+          </div>
+
+          <div class="account-panel">
+            <span id="account-name">-</span>
+            <button type="button" id="logout-button" class="ghost-button">ออกจากระบบ</button>
+          </div>
+        </header>
+
+        <div class="command-bar" role="toolbar" aria-label="คำสั่งหลัก">
+          <a class="command-link command-link--primary" href="#request">+ New request</a>
+          <button type="button" class="command-link" id="command-refresh-button">Refresh</button>
+          <a class="command-link" href="#work-queue">Open queue</a>
+          <a class="command-link" href="#audit">Audit</a>
+          <span class="command-spacer"></span>
+          <span class="command-meta">Model-driven workspace</span>
+        </div>
+
+        <main class="content-shell">
+          <section class="hero-panel" id="dashboard" aria-label="ภาพรวมระบบ">
+            <div>
+              <p class="eyebrow" id="current-user">กำลังโหลดผู้ใช้</p>
+              <h2>ควบคุมคำขอ อนุมัติ และตรวจสอบย้อนหลังในที่เดียว</h2>
+            </div>
+            <div class="hero-status">
+              <span class="system-dot" aria-hidden="true"></span>
+              <span id="status-message" role="status">กำลังโหลดข้อมูล...</span>
+            </div>
+          </section>
+
+          <section class="summary-grid" aria-label="สรุปสถานะ">
+            <article class="metric metric--total">
+              <span>รายการทั้งหมด</span>
+              <strong id="metric-total">0</strong>
+            </article>
+            <article class="metric metric--pending">
+              <span>รออนุมัติ</span>
+              <strong id="metric-pending">0</strong>
+            </article>
+            <article class="metric metric--approved">
+              <span>อนุมัติแล้ว</span>
+              <strong id="metric-approved">0</strong>
+            </article>
+            <article class="metric metric--rejected">
+              <span>ถูกปฏิเสธ</span>
+              <strong id="metric-rejected">0</strong>
+            </article>
+          </section>
+
+          <section class="workflow-strip" aria-label="ลำดับการทำงาน">
+            <div class="workflow-step is-current">
+              <span>1</span>
+              <strong>Draft</strong>
+              <small>สร้างและแนบข้อมูล</small>
+            </div>
+            <div class="workflow-step">
+              <span>2</span>
+              <strong>Pending</strong>
+              <small>ส่งตามสายอนุมัติ</small>
+            </div>
+            <div class="workflow-step">
+              <span>3</span>
+              <strong>Review</strong>
+              <small>อนุมัติหรือปฏิเสธ</small>
+            </div>
+            <div class="workflow-step">
+              <span>4</span>
+              <strong>Audit</strong>
+              <small>ตรวจสอบย้อนหลัง</small>
+            </div>
+          </section>
+
+          <section class="workspace">
+            <aside class="panel request-panel" id="request">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Requester Workspace</p>
+                  <h2>สร้างคำขอใหม่</h2>
+                </div>
+                <span class="panel-tag">Draft</span>
+              </div>
+
+              <form id="document-form" class="stacked-form">
+                <input type="hidden" id="editing-document-id">
+                <label>
+                  ชื่อเอกสาร
+                  <input id="title-input" name="title" maxlength="240" required placeholder="เช่น ขออนุมัติจัดซื้ออุปกรณ์">
+                </label>
+                <div class="form-grid">
+                  <label>
+                    ประเภทเอกสาร
+                    <select id="type-input" name="type">
+                      <option value="PURCHASE_REQUEST">ใบขอซื้อ</option>
+                      <option value="HR_REQUEST">คำขอ HR</option>
+                      <option value="GENERAL_REQUEST">คำขอทั่วไป</option>
+                    </select>
+                  </label>
+                  <label>
+                    แผนก
+                    <select id="department-input" name="departmentId"></select>
+                  </label>
+                </div>
+                <label>
+                  Workflow Template
+                  <select id="workflow-template-input" name="workflowTemplateId">
+                    <option value="">เลือกอัตโนมัติ/กำหนดผู้อนุมัติเอง</option>
+                  </select>
+                </label>
+                <div class="form-grid">
+                  <label>
+                    วงเงิน
+                    <input id="amount-input" name="amount" type="number" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                  <label>
+                    Vendor
+                    <input id="vendor-input" name="vendor" maxlength="180" placeholder="ชื่อผู้ขาย">
+                  </label>
+                </div>
+                <label>
+                  เหตุผล
+                  <textarea id="reason-input" name="reason" rows="3" maxlength="5000" placeholder="เหตุผลทางธุรกิจหรือความจำเป็น"></textarea>
+                </label>
+                <label>
+                  รายละเอียด
+                  <textarea id="content-input" name="content" rows="7" maxlength="50000" required placeholder="กรอกเหตุผล รายละเอียด ผู้เกี่ยวข้อง และข้อมูลประกอบ"></textarea>
+                </label>
+                <label>
+                  ไฟล์แนบ
+                  <input id="attachment-input" name="file" type="file" accept=".pdf,image/png,image/jpeg,image/webp">
+                </label>
+                <fieldset>
+                  <legend>ลำดับผู้อนุมัติ</legend>
+                  <div id="approver-options" class="checkbox-list"></div>
+                </fieldset>
+                <div class="form-actions">
+                  <button type="submit" class="primary-button" id="save-document-button">สร้าง Draft</button>
+                  <button type="button" class="ghost-button" id="reset-form-button">ล้างฟอร์ม</button>
+                </div>
+              </form>
+            </aside>
+
+            <section class="panel document-panel" id="work-queue" aria-labelledby="documents-heading">
+              <div class="panel-header panel-header--stacked">
+                <div>
+                  <p class="eyebrow">Operational Queue</p>
+                  <h2 id="documents-heading">รายการเอกสาร</h2>
+                </div>
+                <div class="quick-filters" aria-label="ตัวกรองสถานะด่วน">
+                  <button type="button" class="quick-filter is-active" data-status-filter="ALL">ทั้งหมด</button>
+                  <button type="button" class="quick-filter" data-status-filter="PENDING">รออนุมัติ</button>
+                  <button type="button" class="quick-filter" data-status-filter="DRAFT">Draft</button>
+                  <button type="button" class="quick-filter" data-status-filter="APPROVED">สำเร็จ</button>
+                </div>
+                <div class="toolbar" aria-label="เครื่องมือค้นหาและกรองรายการ">
+                  <label class="search-field">
+                    <span>ค้นหา</span>
+                    <input id="search-input" type="search" placeholder="ค้นหาชื่อเอกสารหรือรายละเอียด">
+                  </label>
+                  <label class="status-filter">
+                    <span>สถานะ</span>
+                    <select id="status-filter">
+                      <option value="ALL">ทั้งหมด</option>
+                      <option value="DRAFT">Draft</option>
+                      <option value="PENDING">Pending</option>
+                      <option value="APPROVED">Approved</option>
+                      <option value="REJECTED">Rejected</option>
+                      <option value="CANCELED">Canceled</option>
+                    </select>
+                  </label>
+                  <button type="button" id="refresh-button" class="ghost-button">รีเฟรช</button>
+                </div>
+              </div>
+
+              <div class="table-shell">
+                <div class="queue-header" aria-hidden="true">
+                  <span>เอกสาร</span>
+                  <span>สถานะ</span>
+                  <span>ผู้ขอ</span>
+                  <span>อัปเดตล่าสุด</span>
+                  <span>การทำงาน</span>
+                </div>
+                <div id="document-list" class="document-list"></div>
+              </div>
+            </section>
+          </section>
+
+          <section class="panel admin-panel" id="admin-panel" hidden>
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Admin Console</p>
+                <h2>จัดการผู้ใช้ Workflow และ Audit Log</h2>
+              </div>
+            </div>
+            <div class="admin-grid">
+              <section>
+                <h3>Users</h3>
+                <div id="admin-users" class="admin-list"></div>
+              </section>
+              <section>
+                <h3>Workflow Templates</h3>
+                <div id="admin-workflows" class="admin-list"></div>
+              </section>
+              <section class="admin-wide">
+                <h3>Latest Audit Logs</h3>
+                <div id="admin-audit" class="admin-list"></div>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="document-dialog" class="detail-dialog">
+      <article class="dialog-body">
+        <header class="dialog-header">
+          <div>
+            <p class="eyebrow" id="detail-status">สถานะ</p>
+            <h2 id="detail-title">รายละเอียดเอกสาร</h2>
+          </div>
+          <button type="button" class="icon-button" id="close-dialog" aria-label="ปิด">×</button>
+        </header>
+
+        <div class="detail-grid">
+          <section class="detail-section">
+            <h3>รายละเอียดคำขอ</h3>
+            <p id="detail-content" class="detail-content"></p>
+          </section>
+          <section class="detail-section">
+            <h3>ลำดับอนุมัติ</h3>
+            <ol id="step-list" class="timeline"></ol>
+          </section>
+          <section class="detail-section detail-section--wide" id="audit">
+            <h3>Audit Log</h3>
+            <ol id="audit-list" class="timeline timeline--audit"></ol>
+          </section>
+        </div>
+      </article>
+    </dialog>
+
+    <nav class="mobile-nav" aria-label="เมนูมือถือ">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#request">Request</a>
+      <a href="#work-queue">Queue</a>
+      <a href="#audit">Audit</a>
+    </nav>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+import { Router } from "express";
+import { asyncHandler } from "./middleware/asyncHandler.js";
+import { requireAuth } from "./middleware/auth.js";
+import { login, logout } from "./modules/auth/auth.controller.js";
+import { uploadAttachmentMiddleware, uploadDocumentAttachment } from "./modules/attachments/attachment.controller.js";
+import { listAuditLogs } from "./modules/audit/audit.controller.js";
+import { cancelDocument, createDocument, submitDocument, updateDraftDocument } from "./modules/documents/documentCommand.controller.js";
+import { getDocument, listDocuments } from "./modules/documents/documentQuery.controller.js";
+import { reviewDocument } from "./modules/documents/documentReview.controller.js";
+import { createUser, getCurrentUser, listApprovers, listUsers, updateUser } from "./modules/users/user.controller.js";
+import { createWorkflowTemplate, listDepartments, listWorkflowTemplates, updateWorkflowTemplate } from "./modules/workflows/workflow.controller.js";
+
+export const routes = Router();
+
+routes.post("/auth/login", asyncHandler(login));
+routes.post("/auth/logout", asyncHandler(logout));
+routes.get("/me", requireAuth, asyncHandler(getCurrentUser));
+routes.get("/users/approvers", requireAuth, asyncHandler(listApprovers));
+routes.get("/users", requireAuth, asyncHandler(listUsers));
+routes.post("/users", requireAuth, asyncHandler(createUser));
+routes.put("/users/:userId", requireAuth, asyncHandler(updateUser));
+routes.get("/departments", requireAuth, asyncHandler(listDepartments));
+routes.get("/workflow-templates", requireAuth, asyncHandler(listWorkflowTemplates));
+routes.post("/workflow-templates", requireAuth, asyncHandler(createWorkflowTemplate));
+routes.put("/workflow-templates/:templateId", requireAuth, asyncHandler(updateWorkflowTemplate));
+routes.get("/audit-logs", requireAuth, asyncHandler(listAuditLogs));
+routes.get("/documents", requireAuth, asyncHandler(listDocuments));
+routes.post("/documents", requireAuth, asyncHandler(createDocument));
+routes.get("/documents/:documentId", requireAuth, asyncHandler(getDocument));
+routes.put("/documents/:documentId", requireAuth, asyncHandler(updateDraftDocument));
+routes.post("/documents/:documentId/attachments", requireAuth, uploadAttachmentMiddleware, asyncHandler(uploadDocumentAttachment));
+routes.post("/documents/:documentId/submit", requireAuth, asyncHandler(submitDocument));
+routes.post("/documents/:documentId/cancel", requireAuth, asyncHandler(cancelDocument));
+routes.patch("/documents/:documentId/review", requireAuth, asyncHandler(reviewDocument));
